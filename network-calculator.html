@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Network Calculator</title>
+<style>
+  :root {
+    --bg:         #1e1e2e;
+    --surface:    #2a2a3d;
+    --accent:     #4f8ef7;
+    --accent-dim: #1e3a6e;
+    --text:       #e0e0f0;
+    --muted:      #8888aa;
+    --green:      #3ddc84;
+    --error:      #ff6b6b;
+    --border:     #3a3a55;
+    --amber:      #f7c94f;
+    --purple:     #a78bfa;
+    --pink:       #f472b6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 16px 18px 10px;
+  }
+  .header h1 { font-size: 1rem; color: var(--accent); font-weight: bold; letter-spacing: 0.02em; }
+  .header .sub { font-size: 0.7rem; color: var(--muted); }
+
+  /* ── Tab bar ── */
+  .tabs {
+    display: flex;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .tab-btn {
+    flex: 1;
+    background: var(--bg);
+    color: var(--muted);
+    border: none;
+    padding: 10px 4px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .tab-btn.active { background: var(--surface); color: var(--text); }
+  .tab-btn:not(:last-child) { border-right: 1px solid var(--border); }
+
+  /* ── Panel ── */
+  .panel { display: none; flex: 1; overflow-y: auto; padding: 14px 18px 32px; }
+  .panel.active { display: block; }
+
+  /* ── Form elements ── */
+  .field-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin: 10px 0 4px;
+    display: block;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: bold;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+
+  .error-msg {
+    font-size: 0.8rem;
+    color: var(--error);
+    min-height: 1.2em;
+    margin: 4px 0;
+  }
+
+  /* ── Calculate button ── */
+  .calc-btn {
+    display: block;
+    margin: 12px auto 8px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 28px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .calc-btn:active { background: var(--accent-dim); }
+
+  /* ── Direction toggle ── */
+  .dir-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 4px 0 8px;
+  }
+  .dir-lbl { font-size: 0.82rem; color: var(--accent); }
+  .rev-btn {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .rev-btn:active { background: var(--accent-dim); color: var(--text); }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+  /* ── Result box ── */
+  .result-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 0 8px;
+  }
+  .result-box {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: var(--muted);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .result-box.active { color: var(--green); }
+  .copy-btn {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    font-family: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+    padding: 0 4px;
+    white-space: nowrap;
+    align-self: center;
+    transition: color 0.15s;
+  }
+  .copy-btn.copied { color: var(--green); }
+
+  /* ── Octet grid ── */
+  .octet-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 4px 0 12px;
+  }
+  .octet-cell { }
+  .octet-title { font-size: 0.7rem; margin-bottom: 4px; }
+  .bit-row { display: flex; gap: 2px; flex-wrap: nowrap; }
+  .bit-cell { display: flex; flex-direction: column; align-items: center; }
+  .bit-val {
+    width: 20px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: bold;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .bit-val.on { background: var(--octet-color); color: #1e1e2e; border-color: var(--octet-color); }
+  .bit-pos { font-size: 0.55rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── Bit visualiser (number converter) ── */
+  .bits-visualiser { margin: 4px 0 12px; }
+  .bits-row { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 6px; }
+  .nbit-cell { display: flex; flex-direction: column; align-items: center; }
+  .nbit-val {
+    width: 22px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: bold;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .nbit-val.on { background: var(--accent); color: #e0f0ff; border-color: var(--accent); }
+  .nbit-pos { font-size: 0.52rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── Info table ── */
+  .info-table { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+  .info-row {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .info-key {
+    font-size: 0.68rem;
+    color: var(--muted);
+    padding: 7px 10px;
+    min-width: 130px;
+    flex-shrink: 0;
+  }
+  .info-val {
+    font-size: 0.82rem;
+    font-weight: bold;
+    padding: 7px 8px;
+    flex: 1;
+    word-break: break-all;
+  }
+  .info-copy {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    font-family: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+    padding: 7px 10px;
+    white-space: nowrap;
+  }
+  .info-copy.copied { color: var(--green); }
+
+  @media (max-width: 380px) {
+    .info-key { min-width: 100px; font-size: 0.62rem; }
+    .bit-val { width: 17px; height: 21px; font-size: 0.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Network Calculator</h1>
+  <span class="sub">1's and 0's Bitch</span>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('ipinfo')">IP Address Info</button>
+  <button class="tab-btn" onclick="switchTab('numconv')">Number Converter</button>
+  <button class="tab-btn" onclick="switchTab('ipbinary')">IP ↔ Binary</button>
+</div>
+
+<!-- ── Tab 1: IP Address Info ── -->
+<div class="panel active" id="panel-ipinfo">
+  <label class="field-label">Host IP address (e.g. 192.168.1.100)</label>
+  <input type="text" id="ip-input" inputmode="decimal" placeholder="192.168.1.100" autocomplete="off" autocorrect="off" spellcheck="false">
+  <label class="field-label">Subnet mask (255.x.x.x or /24 — leave blank to auto-fill)</label>
+  <input type="text" id="mask-input" inputmode="decimal" placeholder="/24" autocomplete="off" autocorrect="off" spellcheck="false">
+  <button class="calc-btn" onclick="calcIPInfo()">Calculate</button>
+  <div class="error-msg" id="ip-err"></div>
+  <div class="divider"></div>
+  <label class="field-label">Subnet mask (binary)</label>
+  <div class="result-row">
+    <div class="result-box" id="ip-mask-bin">—</div>
+    <button class="copy-btn" onclick="copyVal('ip-mask-bin', this)">Copy</button>
+  </div>
+  <label class="field-label">Mask octet breakdown</label>
+  <div class="octet-grid" id="ip-octet-grid"></div>
+  <label class="field-label">Network info</label>
+  <div class="info-table" id="ip-info-table"></div>
+</div>
+
+<!-- ── Tab 2: Number Converter ── -->
+<div class="panel" id="panel-numconv">
+  <label class="field-label">Input</label>
+  <input type="text" id="num-input" inputmode="decimal" placeholder="Enter number..." autocomplete="off" autocorrect="off" spellcheck="false" oninput="calcNumConv()">
+  <div class="dir-row">
+    <span class="dir-lbl" id="num-dir-lbl">Decimal → Binary</span>
+    <button class="rev-btn" onclick="reverseNumConv()">⇄ Reverse</button>
+  </div>
+  <div class="error-msg" id="num-err"></div>
+  <label class="field-label">Result</label>
+  <div class="result-row">
+    <div class="result-box" id="num-result">—</div>
+    <button class="copy-btn" onclick="copyVal('num-result', this)">Copy</button>
+  </div>
+  <div class="divider"></div>
+  <label class="field-label">Bit visualiser</label>
+  <div class="bits-visualiser" id="num-bits"></div>
+</div>
+
+<!-- ── Tab 3: IP ↔ Binary ── -->
+<div class="panel" id="panel-ipbinary">
+  <label class="field-label">Input</label>
+  <input type="text" id="ipb-input" inputmode="decimal" placeholder="192.168.1.1" autocomplete="off" autocorrect="off" spellcheck="false" oninput="calcIPBinary()">
+  <div class="dir-row">
+    <span class="dir-lbl" id="ipb-dir-lbl">IPv4 → Binary</span>
+    <button class="rev-btn" onclick="reverseIPBinary()">⇄ Reverse</button>
+  </div>
+  <div class="error-msg" id="ipb-err"></div>
+  <label class="field-label">Result</label>
+  <div class="result-row">
+    <div class="result-box" id="ipb-result">—</div>
+    <button class="copy-btn" onclick="copyVal('ipb-result', this)">Copy</button>
+  </div>
+  <div class="divider"></div>
+  <label class="field-label">Octet breakdown</label>
+  <div class="octet-grid" id="ipb-octet-grid"></div>
+</div>
+
+<script>
+// ── Palette ──────────────────────────────────────────────────────────────
+const OCTET_COLORS = ['#4f8ef7', '#a78bfa', '#f7c94f', '#f472b6'];
+
+// ── Pure logic ───────────────────────────────────────────────────────────
+function ipToInt(ip) {
+  const p = ip.split('.').map(Number);
+  return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
+}
+function intToIp(n) {
+  return [(n >>> 24) & 0xFF, (n >>> 16) & 0xFF, (n >>> 8) & 0xFF, n & 0xFF].join('.');
+}
+function cidrToMask(cidr) {
+  if (cidr < 0 || cidr > 32) throw new Error(`CIDR /${cidr} out of range (0-32)`);
+  const m = cidr === 0 ? 0 : (0xFFFFFFFF << (32 - cidr)) >>> 0;
+  return intToIp(m);
+}
+function parseMask(raw) {
+  raw = raw.trim();
+  const m = raw.match(/^\/?(\d+)$/);
+  if (m) {
+    try { return { mask: cidrToMask(parseInt(m[1])), err: null }; }
+    catch(e) { return { mask: null, err: e.message }; }
+  }
+  const parts = raw.split('.');
+  if (parts.length === 4) {
+    try {
+      const nums = parts.map(Number);
+      if (!nums.every(n => n >= 0 && n <= 255)) throw new Error();
+      const bits = ipToInt(raw).toString(2).padStart(32, '0');
+      if (bits.includes('01')) return { mask: null, err: 'Not a valid contiguous subnet mask' };
+      return { mask: raw, err: null };
+    } catch { return { mask: null, err: 'Invalid mask — use dotted decimal or /N' }; }
+  }
+  return { mask: null, err: 'Unrecognised mask format — use 255.x.x.x or /N' };
+}
+function defaultMaskFor(ipStr) {
+  const first = parseInt(ipStr.split('.')[0]);
+  if (isNaN(first)) return '255.255.255.0';
+  if (first < 128) return '255.0.0.0';
+  if (first < 192) return '255.255.0.0';
+  return '255.255.255.0';
+}
+function validateIP(val) {
+  const octets = val.trim().split('.');
+  if (octets.length !== 4) return { nums: null, err: 'Enter exactly 4 octets separated by dots' };
+  const nums = octets.map(Number);
+  if (!nums.every(n => Number.isInteger(n) && n >= 0 && n <= 255))
+    return { nums: null, err: 'Each octet must be 0-255' };
+  return { nums, err: null };
+}
+function subnetInfo(ipStr, maskStr) {
+  try {
+    const ipInt   = ipToInt(ipStr);
+    const maskInt = ipToInt(maskStr);
+    const bits    = maskInt.toString(2).padStart(32, '0');
+    if (bits.includes('01')) return { info: null, err: 'Not a valid contiguous subnet mask' };
+    const cidr      = bits.split('').filter(b => b === '1').length;
+    const netInt    = (ipInt & maskInt) >>> 0;
+    const bcastInt  = (netInt | (~maskInt & 0xFFFFFFFF)) >>> 0;
+    const total     = bcastInt - netInt + 1;
+    let first, last, hosts;
+    if (cidr >= 31) {
+      first = intToIp(netInt); last = intToIp(bcastInt);
+      hosts = cidr === 31 ? 2 : 1;
+    } else {
+      first = intToIp(netInt + 1); last = intToIp(bcastInt - 1);
+      hosts = bcastInt - netInt - 1;
+    }
+    return { info: {
+      cidr, mask: maskStr,
+      network: intToIp(netInt), broadcast: intToIp(bcastInt),
+      first, last,
+      hosts: hosts.toLocaleString(), total: total.toLocaleString()
+    }, err: null };
+  } catch { return { info: null, err: 'Invalid address or mask' }; }
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const ids = ['ipinfo','numconv','ipbinary'];
+    b.classList.toggle('active', ids[i] === id);
+  });
+  document.querySelectorAll('.panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'panel-' + id);
+  });
+}
+
+// ── Copy helper ───────────────────────────────────────────────────────────
+function copyVal(elId, btn) {
+  const el = document.getElementById(elId);
+  const val = el.textContent.trim();
+  if (!val || val === '—') return;
+  navigator.clipboard.writeText(val).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = val; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  });
+  const orig = btn.textContent;
+  btn.textContent = 'Copied!'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+}
+function copyText(val, btn) {
+  navigator.clipboard.writeText(val).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = val; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  });
+  const orig = btn.textContent;
+  btn.textContent = 'Copied!'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+}
+
+// ── Octet grid renderer ───────────────────────────────────────────────────
+function renderOctetGrid(containerId, nums, binaryOctets) {
+  const grid = document.getElementById(containerId);
+  grid.innerHTML = '';
+  nums.forEach((n, idx) => {
+    const color = OCTET_COLORS[idx];
+    const cell = document.createElement('div');
+    cell.className = 'octet-cell';
+    const title = document.createElement('div');
+    title.className = 'octet-title';
+    title.style.color = color;
+    title.textContent = `Octet ${idx + 1}  (${n})`;
+    cell.appendChild(title);
+    const row = document.createElement('div');
+    row.className = 'bit-row';
+    binaryOctets[idx].split('').forEach((b, bitI) => {
+      const bc = document.createElement('div');
+      bc.className = 'bit-cell';
+      const bv = document.createElement('div');
+      bv.className = 'bit-val' + (b === '1' ? ' on' : '');
+      if (b === '1') bv.style.setProperty('--octet-color', color);
+      bv.textContent = b;
+      const bp = document.createElement('div');
+      bp.className = 'bit-pos';
+      bp.textContent = 7 - bitI;
+      bc.appendChild(bv); bc.appendChild(bp);
+      row.appendChild(bc);
+    });
+    cell.appendChild(row);
+    grid.appendChild(cell);
+  });
+}
+
+// ── Bit visualiser renderer ───────────────────────────────────────────────
+function renderBits(containerId, bits) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const display = bits.slice(-32);
+  for (let i = 0; i < display.length; i += 16) {
+    const chunk = display.slice(i, i + 16);
+    const row = document.createElement('div');
+    row.className = 'bits-row';
+    chunk.split('').forEach((b, j) => {
+      const pos = display.length - 1 - (i + j);
+      const bc = document.createElement('div');
+      bc.className = 'nbit-cell';
+      const bv = document.createElement('div');
+      bv.className = 'nbit-val' + (b === '1' ? ' on' : '');
+      bv.textContent = b;
+      const bp = document.createElement('div');
+      bp.className = 'nbit-pos';
+      bp.textContent = pos;
+      bc.appendChild(bv); bc.appendChild(bp);
+      row.appendChild(bc);
+    });
+    container.appendChild(row);
+  }
+}
+
+// ── Info table renderer ───────────────────────────────────────────────────
+function renderInfoTable(info) {
+  const table = document.getElementById('ip-info-table');
+  table.innerHTML = '';
+  if (!info) return;
+  const rows = [
+    ['Prefix length',   `/${info.cidr}`,   '#4f8ef7'],
+    ['Subnet mask',     info.mask,          '#e0e0f0'],
+    ['Network address', info.network,       '#a78bfa'],
+    ['Broadcast addr',  info.broadcast,     '#f7c94f'],
+    ['First usable IP', info.first,         '#3ddc84'],
+    ['Last usable IP',  info.last,          '#3ddc84'],
+    ['Usable hosts',    info.hosts,         '#e0e0f0'],
+    ['Total addresses', info.total,         '#8888aa'],
+  ];
+  rows.forEach(([label, value, color]) => {
+    const row = document.createElement('div');
+    row.className = 'info-row';
+    const key = document.createElement('div');
+    key.className = 'info-key';
+    key.textContent = label;
+    const val = document.createElement('div');
+    val.className = 'info-val';
+    val.style.color = color;
+    val.textContent = value;
+    const cpBtn = document.createElement('button');
+    cpBtn.className = 'info-copy';
+    cpBtn.textContent = 'Copy';
+    cpBtn.onclick = () => copyText(value, cpBtn);
+    row.appendChild(key); row.appendChild(val); row.appendChild(cpBtn);
+    table.appendChild(row);
+  });
+}
+
+// ── Tab 1: IP Address Info ────────────────────────────────────────────────
+document.getElementById('ip-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') calcIPInfo();
+});
+document.getElementById('mask-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') calcIPInfo();
+});
+
+function calcIPInfo() {
+  const ipVal   = document.getElementById('ip-input').value.trim();
+  const maskInp = document.getElementById('mask-input');
+  let maskVal   = maskInp.value.trim();
+  const errEl   = document.getElementById('ip-err');
+  const maskBin = document.getElementById('ip-mask-bin');
+
+  errEl.textContent = '';
+  maskBin.textContent = '—';
+  maskBin.classList.remove('active');
+  document.getElementById('ip-octet-grid').innerHTML = '';
+  renderInfoTable(null);
+
+  if (!ipVal) { errEl.textContent = 'Enter a host IP address'; return; }
+  const { nums: ipNums, err: ipErr } = validateIP(ipVal);
+  if (ipErr) { errEl.textContent = `IP: ${ipErr}`; return; }
+
+  if (!maskVal) {
+    maskVal = defaultMaskFor(ipVal);
+    maskInp.value = maskVal;
+  }
+  const { mask: maskStr, err: maskErr } = parseMask(maskVal);
+  if (maskErr) { errEl.textContent = `Mask: ${maskErr}`; return; }
+
+  const { nums: maskNums } = validateIP(maskStr);
+  const binaryOctets = maskNums.map(n => n.toString(2).padStart(8, '0'));
+  maskBin.textContent = binaryOctets.join('  .  ');
+  maskBin.classList.add('active');
+
+  renderOctetGrid('ip-octet-grid', maskNums, binaryOctets);
+
+  const { info, err } = subnetInfo(ipVal, maskStr);
+  if (err) { errEl.textContent = err; return; }
+  renderInfoTable(info);
+}
+
+// ── Tab 2: Number Converter ───────────────────────────────────────────────
+let numDir = 'dec2bin';
+
+function reverseNumConv() {
+  const result = document.getElementById('num-result').textContent.trim();
+  numDir = numDir === 'dec2bin' ? 'bin2dec' : 'dec2bin';
+  document.getElementById('num-dir-lbl').textContent =
+    numDir === 'dec2bin' ? 'Decimal → Binary' : 'Binary → Decimal';
+  if (result && result !== '—') {
+    document.getElementById('num-input').value = result.replace(/,/g, '');
+  } else {
+    document.getElementById('num-input').value = '';
+  }
+  calcNumConv();
+}
+
+function calcNumConv() {
+  const val    = document.getElementById('num-input').value.trim();
+  const errEl  = document.getElementById('num-err');
+  const resEl  = document.getElementById('num-result');
+
+  errEl.textContent = '';
+  if (!val) {
+    resEl.textContent = '—'; resEl.classList.remove('active');
+    document.getElementById('num-bits').innerHTML = '';
+    return;
+  }
+  if (numDir === 'dec2bin') {
+    const n = parseInt(val, 10);
+    if (isNaN(n) || n < 0 || String(n) !== val) {
+      errEl.textContent = 'Enter a non-negative whole number';
+      resEl.textContent = '—'; resEl.classList.remove('active');
+      document.getElementById('num-bits').innerHTML = '';
+      return;
+    }
+    const b = n.toString(2);
+    resEl.textContent = b; resEl.classList.add('active');
+    renderBits('num-bits', b);
+  } else {
+    if (!/^[01]+$/.test(val)) {
+      errEl.textContent = 'Binary numbers can only contain 0s and 1s';
+      resEl.textContent = '—'; resEl.classList.remove('active');
+      document.getElementById('num-bits').innerHTML = '';
+      return;
+    }
+    const d = parseInt(val, 2);
+    resEl.textContent = d.toLocaleString(); resEl.classList.add('active');
+    renderBits('num-bits', val);
+  }
+}
+
+// ── Tab 3: IP ↔ Binary ────────────────────────────────────────────────────
+let ipDir = 'ip2bin';
+
+function reverseIPBinary() {
+  const result = document.getElementById('ipb-result').textContent.trim();
+  ipDir = ipDir === 'ip2bin' ? 'bin2ip' : 'ip2bin';
+  document.getElementById('ipb-dir-lbl').textContent =
+    ipDir === 'ip2bin' ? 'IPv4 → Binary' : 'Binary → IPv4';
+  if (result && result !== '—') {
+    document.getElementById('ipb-input').value = result;
+  } else {
+    document.getElementById('ipb-input').value = '';
+  }
+  calcIPBinary();
+}
+
+function calcIPBinary() {
+  const val   = document.getElementById('ipb-input').value.trim();
+  const errEl = document.getElementById('ipb-err');
+  const resEl = document.getElementById('ipb-result');
+
+  errEl.textContent = '';
+  resEl.textContent = '—'; resEl.classList.remove('active');
+  document.getElementById('ipb-octet-grid').innerHTML = '';
+  if (!val) return;
+
+  if (ipDir === 'ip2bin') {
+    const { nums, err } = validateIP(val);
+    if (err) { errEl.textContent = err; return; }
+    const binaryOctets = nums.map(n => n.toString(2).padStart(8, '0'));
+    resEl.textContent = binaryOctets.join('  .  ');
+    resEl.classList.add('active');
+    renderOctetGrid('ipb-octet-grid', nums, binaryOctets);
+  } else {
+    const bits = val.replace(/[\s.]/g, '');
+    if (!/^[01]+$/.test(bits)) {
+      errEl.textContent = 'Only 0s, 1s, spaces, and dots allowed'; return;
+    }
+    if (bits.length !== 32) {
+      errEl.textContent = `Need exactly 32 bits (${bits.length} provided)`; return;
+    }
+    const binaryOctets = [bits.slice(0,8), bits.slice(8,16), bits.slice(16,24), bits.slice(24,32)];
+    const nums = binaryOctets.map(o => parseInt(o, 2));
+    resEl.textContent = nums.join('.');
+    resEl.classList.add('active');
+    renderOctetGrid('ipb-octet-grid', nums, binaryOctets);
+  }
+}
+</script>
+</body>
+</html>
